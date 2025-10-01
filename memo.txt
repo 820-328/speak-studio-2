@@ -1,0 +1,42 @@
+前回の修正時は失礼いたしました。
+必要最小限の機能に絞り、いったん最初から作り直してみました。
+
+改善点等は以下の通りです。
+
+【機能を改善した点】
+モード切替時の完全リセット
+_reset_state_for_mode_switch()でメッセージ履歴・各種フラグ・問題文・会話メモリを一括初期化。前モードの文脈が混ざる問題を解消。
+
+連続再描画でも音声が消えない再生方式
+st.audio＋セッションに_tts_audio_path/_tts_mimeを保持し、再描画後も同じ音声を再生可能に。不要になった音声は_clear_tts_files_in_session()で整理。
+
+録音・再生の互換性アップ
+audio-recorder-streamlit＋pyaudioから、streamlit_mic_recorder＋st.audioへ。ローカル依存を減らし、Streamlit Cloud でも安定動作。
+
+音声ファイル保存の堅牢化
+保存先ディレクトリを_ensure_parent_dir()で自動作成。Whisper変換後の一時ファイル削除も例外安全に。
+
+音声フォーマットの自動判定
+_detect_audio_format()でWAV/MP3を判別して正しい拡張子で保存（拡張子不一致や再生失敗を防止）。
+
+初期設定まわりの堅牢化
+import streamlit as stの明示、OPENAI_API_KEY未設定時の警告表示、ChatOpenAI(model=...)など引数整合性の改善。
+
+依存チェーンの再生成
+モード切替時にchain_basic_conversation等を作り直し、古い状態を引きずらない設計に。
+
+【機能を追加した点】
+アプリ名の定数化
+ct.APP_NAME = "SpeakStudio"を導入し、ページタイトルやヘッダー表記を一元管理。
+
+モード専用ユーティリティの追加
+_reset_state_for_mode_switch()と_clear_tts_files_in_session()を新設（状態初期化とTTS掃除の共通処理）。
+
+ディクテーションの入力待ち時に音声を再掲
+chat_open_flg中は直前のTTS音声を常にst.audioで再提示。ユーザーが聞き直して入力できるUXを追加。
+
+TTS保存・再生のセッション連携
+save_to_wav()で保存後にパスとMIMEをセッションへ格納→play_wav()で即再生＆再描画にも耐性。
+
+マイクモジュール未インストール時のガイド表示
+streamlit_mic_recorderが無い場合に、インストール手順を出して安全停止（原因が分かるUI）。
